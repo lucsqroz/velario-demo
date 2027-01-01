@@ -148,8 +148,11 @@ if (window.velarioMobile) {
  const standalone=()=>navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
  const full=()=>!!(document.fullscreenElement || document.webkitFullscreenElement || standalone());
  let accepted=false, blocked=false;
- canvas.width=1440;
- canvas.height=809;
+ // Mantém o palco lógico em 1440 × 809. A área de toque acompanha o CSS,
+ // e o navegador recebe um único framebuffer menor, inclusive em telas Retina.
+ const wide=Math.min(Math.max(screen.width,screen.height),Math.min(screen.width,screen.height)*1440/809);
+ canvas.width=wide>900?1152:960;
+ canvas.height=Math.round(canvas.width*809/1440);
  canvas.style.position='fixed';
  // Touches starting in the letterbox margins otherwise never reach Godot.
  const outside=new Set();
@@ -209,13 +212,13 @@ if (window.velarioMobile) {
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":25567312,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":25576868,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 
 if(window.velarioMobile) GODOT_CONFIG.canvasResizePolicy=0;
 const engine = new Engine(GODOT_CONFIG);
 const preload=engine.preloadFile.bind(engine);
-engine.preloadFile=(file,path)=>preload(file==='index.pck'?file+'?v=416df71dc36a':file,path);
+engine.preloadFile=(file,path)=>preload(file==='index.pck'?file+'?v=1d774c552745':file,path);
 
 
 (function () {
