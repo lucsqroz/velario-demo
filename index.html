@@ -151,6 +151,25 @@ if (window.velarioMobile) {
  canvas.width=1440;
  canvas.height=809;
  canvas.style.position='fixed';
+ // Touches starting in the letterbox margins otherwise never reach Godot.
+ const outside=new Set();
+ function marginTouch(e){
+  if(e.target===canvas || gate.contains(e.target))return;
+  const rect=canvas.getBoundingClientRect(), changed=[];
+  for(const t of Array.from(e.changedTouches)){
+   if(e.type==='touchstart' && !window.velarioPaused && (t.clientX<rect.left || t.clientX>rect.right))outside.add(t.identifier);
+   if(!outside.has(t.identifier))continue;
+   changed.push({identifier:t.identifier,clientY:rect.top+rect.height*.55,
+      clientX:Math.max(rect.left+2,Math.min(rect.right-2,t.clientX))});
+   if(e.type==='touchend'||e.type==='touchcancel')outside.delete(t.identifier);
+  }
+  if(!changed.length)return;
+  e.preventDefault();
+  const forwarded=new Event(e.type,{cancelable:true});
+  Object.defineProperty(forwarded,'changedTouches',{value:changed});
+  canvas.dispatchEvent(forwarded);
+ }
+ for(const name of ['touchstart','touchmove','touchend','touchcancel'])window.addEventListener(name,marginTouch,{passive:false});
  function layout(){
   const safe=document.getElementById('safe').getBoundingClientRect();
   const landscape=innerWidth>innerHeight;
@@ -190,13 +209,13 @@ if (window.velarioMobile) {
 </script>
 <script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":17091168,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":17090928,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 
 if(window.velarioMobile) GODOT_CONFIG.canvasResizePolicy=0;
 const engine = new Engine(GODOT_CONFIG);
 const preload=engine.preloadFile.bind(engine);
-engine.preloadFile=(file,path)=>preload(file==='index.pck'?file+'?v=ac4f40e6ab9b':file,path);
+engine.preloadFile=(file,path)=>preload(file==='index.pck'?file+'?v=c2826e77e081':file,path);
 
 
 (function () {
