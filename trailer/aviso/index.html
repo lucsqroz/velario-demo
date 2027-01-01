@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#090e16">
+<title>Velário — O Aviso</title>
+<link rel="icon" href="../../index.icon.png">
+<style>
+@font-face{font-family:Gelasio;src:url(../Gelasio.ttf) format("truetype");font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 38%,#152132,#05080f 78%);display:grid;place-items:center;min-height:100vh;min-height:100svh;text-align:center;color:#f7edd4;font:16px/1.2 Gelasio,Georgia,serif}
+main{
+ --logo:clamp(44px,7.5svh,90px);
+ --top:max(env(safe-area-inset-top),10px);
+ --bottom:max(env(safe-area-inset-bottom),6px);
+ --room:calc(100svh - var(--top) - var(--bottom) - var(--logo) - 146px);
+ width:100%;padding:var(--top) env(safe-area-inset-right) var(--bottom) env(safe-area-inset-left)
+}
+h1{margin:0}
+h1 img{display:block;height:var(--logo);margin:auto;filter:brightness(.92) sepia(.3)}
+nav,footer{display:flex;align-items:center;justify-content:center}
+a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 14px;text-decoration:none;color:#d8dce5;touch-action:manipulation}
+a:hover,a:focus-visible,a[aria-current]{color:#f4c67c;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+video{background:#040609;display:block;aspect-ratio:16/9;width:min(100%,1200px,calc(var(--room)*16/9));margin:auto;box-shadow:0 9px 44px #0006}
+video.vertical{aspect-ratio:9/16;width:min(98%,calc(var(--room)*9/16))}
+.audio{margin-top:7px}
+.audio a{border:1px solid #f4c67c45;margin:0 -0.5px;padding:0 17px}
+.audio a:first-child{border-radius:24px 0 0 24px}
+.audio a:last-child{border-radius:0 24px 24px 0}
+.audio a[aria-current]{background:#edbe731a;border-color:#edbe73a3;text-decoration:none;z-index:1}
+footer a{color:#f4dec1}
+@media(orientation:landscape) and (max-height:555px){
+ header{display:none}
+ main{
+  --room:calc(100svh - var(--bottom) - 46px);
+  --top:0px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
+  font-size:clamp(13px,1.85vw,16px)
+ }
+ video{order:-2}
+ main::before{content:"";order:-1;width:100%}
+ a,.audio a{padding:0 min(1.25vw,13px)}
+ .audio{margin:0 .6em}
+ .audio a{min-height:40px}
+}
+@media(orientation:landscape) and (max-height:555px) and (max-width:660px){
+ main{--room:calc(100svh - var(--bottom) - 92px)}
+ footer{width:100%}
+}
+@media(max-width:340px){body{font-size:15px}.audio a{padding:0 12px}}
+</style>
+<main>
+<header><h1><img src="marca.svg" alt="Velário"></h1></header>
+<nav aria-label="Formato do trailer">
+ <a href="?vertical" id="vertical">Vertical</a>
+ <a href="?horizontal" id="horizontal">Horizontal</a>
+</nav>
+<video controls playsinline preload="metadata" aria-label="Trailer de Velário, O Aviso"></video>
+<nav class="audio" aria-label="Versão do áudio">
+ <a href="?" id="original">Sem dublagem</a>
+ <a href="?voz" id="voz">Com dublagem</a>
+</nav>
+<footer><a href="vertical.mp4" id="save" download>↓ Baixar vídeo</a><a href="../../">Jogar a demo</a></footer>
+<noscript><a href="vertical.mp4">Vertical</a><a href="vertical-voz.mp4">Vertical com dublagem</a><a href="horizontal.mp4">Horizontal</a><a href="horizontal-voz.mp4">Horizontal com dublagem</a></noscript>
+</main>
+<script>
+const player=document.querySelector('video'), save=document.getElementById('save')
+const portrait=matchMedia('(orientation: portrait)')
+const formats=['vertical','horizontal']
+const links=document.querySelectorAll('nav a')
+function query(format,dubbed){
+ const flags=[format,dubbed?'voz':''].filter(Boolean)
+ return location.pathname+(flags.length?'?'+flags.join('&'):'')
+}
+function render(){
+ const params=new URLSearchParams(location.search)
+ const forced=formats.find(option=>params.has(option))
+ const format=forced||(portrait.matches?'vertical':'horizontal')
+ const dubbed=params.has('voz')
+ for(const link of links){
+  link.href=formats.includes(link.id)?query(link.id,dubbed):query(forced,link.id==='voz')
+  if(link.id===format||link.id===(dubbed?'voz':'original')) link.setAttribute('aria-current','true')
+  else link.removeAttribute('aria-current')
+ }
+ const file=format+(dubbed?'-voz':'')+'.mp4'
+ if(player.getAttribute('src')===file) return
+ const resume=!player.paused&&!player.ended
+ const time=player.ended?0:player.currentTime
+ const rate=player.playbackRate
+ player.className=format
+ player.poster=format+'.jpg'
+ player.src=save.href=file
+ save.download='Velario-Aviso-V5-'+file
+ // Set the start before the first frame so a dub change never restarts the scene.
+ if(time>0) player.currentTime=time
+ player.playbackRate=rate
+ if(resume) player.play().catch(()=>{}) // Native controls remain usable if autoplay is restricted.
+}
+for(const link of links) link.addEventListener('click',event=>{
+ if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey) return
+ event.preventDefault()
+ history.replaceState(null,'',link.href)
+ render()
+})
+portrait.addEventListener('change',render)
+render()
+</script>
+</html>
