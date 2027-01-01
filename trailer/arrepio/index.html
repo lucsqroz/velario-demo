@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#090e16">
+<title>Velário — Vigília</title>
+<link rel="icon" href="../../index.icon.png">
+<style>
+@font-face{font-family:Gelasio;src:url(../Gelasio.ttf) format("truetype");font-display:swap}
+*{box-sizing:border-box}
+body{background:radial-gradient(ellipse at 50% 38%,#152132,#05080f 78%);margin:0;text-align:center;display:grid;place-items:center;min-height:100vh;min-height:100svh;color:#f7edd4;font:16px Gelasio,Georgia,serif}
+main{width:100%;padding:max(env(safe-area-inset-top),14px) 0 max(env(safe-area-inset-bottom),8px)}
+h1{font-weight:400;letter-spacing:.17em;text-indent:.17em;font-size:clamp(24px,4.5vh,46px);margin:0;line-height:1.2}
+h1 img{display:block;height:clamp(52px,9svh,96px);margin:auto;filter:brightness(.92) sepia(.3)}
+a{display:inline-block;padding:13px 14px;color:#d8dce5;text-decoration:none}
+a:hover,a:focus-visible,a[aria-current]{color:#f4c67c;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+video{background:#040609;display:block;aspect-ratio:16/9;width:min(100%,1200px,calc((100svh - 220px)*16/9));min-width:min(94vw,350px);margin:0 auto;box-shadow:0 9px 44px #0006}
+video.vertical{aspect-ratio:9/16;width:min(98%,max(240px,calc((100svh - 220px)*9/16)));min-width:0}
+footer{margin-top:4px}footer a{color:#f4dec1}
+@media(orientation:landscape) and (max-height:540px){header{display:none}main{padding:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center}video:not(.vertical){width:min(100vw,calc((100svh - 48px)*16/9))}video{order:-1;flex:none}nav,footer{margin:0}main::before{content:"";width:100%}a{padding:13px 10px}}
+</style>
+<main>
+<header><h1><img src="marca.svg" alt="Velário"></h1></header>
+<nav aria-label="Formato do trailer"><a href="?vertical" id="vertical">Vertical</a><a href="?horizontal" id="horizontal">Horizontal</a></nav>
+<video controls playsinline preload="metadata" aria-label="Trailer de Velário, Vigília"></video>
+<footer><a href="vertical.mp4" id="save" download>↓ Baixar vídeo</a><a href="../../">Jogar a demo</a></footer>
+<noscript><a href="vertical.mp4">Assistir na vertical</a><a href="horizontal.mp4">Assistir na horizontal</a></noscript>
+</main>
+<script>
+const format=location.search==='?vertical'||(location.search!=='?horizontal'&&matchMedia('(orientation: portrait)').matches)?'vertical':'horizontal'
+const player=document.querySelector('video'),save=document.querySelector('#save')
+document.getElementById(format).setAttribute('aria-current','true')
+player.className=format
+player.poster=format+'.jpg'
+save.href=player.src=format+'.mp4'
+save.download='Velario-Vigilia-V3-'+format+'.mp4'
+</script>
+</html>
