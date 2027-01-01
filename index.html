@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 	<head>
 		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
 		<title>Velário</title>
 		<style>
 html, body, #canvas {
@@ -93,7 +93,10 @@ body {
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 <style>#status-progress{accent-color:#dcb775;width:min(380px,50vw);height:6px}#status-splash{max-height:40vh;max-width:40vw}</style><meta name="robots" content="noindex,nofollow">
-	</head>
+	<link rel="manifest" href="./app.webmanifest">
+<meta name="theme-color" content="#0b0e1b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+</head>
 	<body>
 		<canvas id="canvas">
 			Your browser does not support the canvas tag.
@@ -109,11 +112,92 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
-		<script src="index.js"></script>
+		<style>
+#orient[hidden],#orient button[hidden]{display:none!important}
+#orient{
+ position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;
+ justify-content:center;gap:clamp(8px,3vmin,24px);text-align:center;color:#f6e8d1;
+ background:radial-gradient(ellipse at 50% 37%,#202a43,#090d18 82%);
+ padding: max(12px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+ font:clamp(16px,4.2vmin,24px)/1.36 Georgia,"Times New Roman",serif;
+}
+#orient img{width:clamp(66px,23vmin,139px);border-radius:50%}
+#orient h1{margin:0;font-size:clamp(22px,6.5vmin,37px);font-weight:400;letter-spacing:.13em}
+#orient p{max-width:27em;margin:0;text-wrap:balance}
+#orient button{min-height:48px;border:1px solid #c2985d;background:#151d30;color:#ffd595;padding:.6em 1.6em;font:inherit;border-radius:4px}
+#orient button:active{background:#37415b}
+html,body{overscroll-behavior:none;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#safe{position:fixed;visibility:hidden;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);pointer-events:none}
+</style>
+<div id="safe"></div>
+<section id="orient" hidden aria-live="polite">
+ <img src="index.icon.png" alt="">
+ <h1>VELÁRIO</h1>
+ <p id="prompt"></p>
+ <button type="button" id="enter-full">Jogar em tela cheia</button>
+</section>
+<script>
+window.velarioMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+ (navigator.maxTouchPoints>0 && (matchMedia('(pointer: coarse)').matches || navigator.platform==='MacIntel'));
+window.velarioPaused = false;
+if (window.velarioMobile) {
+ const gate=document.getElementById('orient'), button=document.getElementById('enter-full');
+ const promptText=document.getElementById('prompt'), canvas=document.getElementById('canvas');
+ const supported=!!((document.fullscreenEnabled && document.documentElement.requestFullscreen) ||
+   (document.webkitFullscreenEnabled && document.documentElement.webkitRequestFullscreen));
+ const standalone=()=>navigator.standalone || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+ const full=()=>!!(document.fullscreenElement || document.webkitFullscreenElement || standalone());
+ let accepted=false, blocked=false;
+ canvas.width=1440;
+ canvas.height=809;
+ canvas.style.position='fixed';
+ function layout(){
+  const safe=document.getElementById('safe').getBoundingClientRect();
+  const landscape=innerWidth>innerHeight;
+  const scale=Math.min(safe.width/1440,safe.height/809);
+  Object.assign(canvas.style,{left:(safe.left+(safe.width-1440*scale)/2)+'px',top:(safe.top+(safe.height-809*scale)/2)+'px',
+    width:(1440*scale)+'px',height:(809*scale)+'px'});
+  const needsFull=!full() && supported;
+  const visible=!landscape || needsFull || (!accepted && !full());
+  window.velarioPaused=visible || document.hidden;
+  gate.hidden=!visible;
+  canvas.inert=visible;
+  if (!visible) {if(!document.hidden)canvas.focus({preventScroll:true});return}
+  button.hidden=!landscape && (full() || !supported);
+  button.textContent=needsFull?(accepted?'Voltar à tela cheia':'Jogar em tela cheia'):'Jogar de lado';
+  if(!landscape)promptText.textContent='Vire o celular de lado para jogar.';
+  else if(blocked && needsFull)promptText.textContent='Permita a tela cheia ou abra o link no navegador do celular.';
+  else if(needsFull)promptText.textContent=accepted?'Jogo pausado.':'Jogue com o celular de lado.';
+  else promptText.textContent='Este navegador limita a tela cheia. Para ocultar as barras, adicione o jogo à tela de início e abra pelo ícone.';
+ }
+ button.addEventListener('click',async()=>{
+  accepted=true;
+  blocked=false;
+  if(!full() && supported){
+   try {
+    const el=document.documentElement;
+    await (el.requestFullscreen ? el.requestFullscreen({navigationUI:'hide'}) : el.webkitRequestFullscreen());
+   } catch {blocked=true}
+  }
+  if(full() && screen.orientation?.lock)screen.orientation.lock('landscape').catch(()=>{});
+  layout();
+ });
+ for(const name of ['fullscreenchange','webkitfullscreenchange','visibilitychange'])document.addEventListener(name,layout);
+ for(const name of ['orientationchange','resize','pageshow'])window.addEventListener(name,layout);
+ window.visualViewport?.addEventListener('resize',layout);
+ layout();
+}
+</script>
+<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":17082196,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":17089872,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
+
+if(window.velarioMobile) GODOT_CONFIG.canvasResizePolicy=0;
 const engine = new Engine(GODOT_CONFIG);
+const preload=engine.preloadFile.bind(engine);
+engine.preloadFile=(file,path)=>preload(file==='index.pck'?file+'?v=55be476cb427':file,path);
+
 
 (function () {
 	const statusOverlay = document.getElementById('status');
