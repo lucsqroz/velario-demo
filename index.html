@@ -107,7 +107,7 @@ body {
 		</noscript>
 
 		<div id="status">
-			<img id="status-splash" class="show-image--true fullsize--false use-filter--true" src="index.png" alt="">
+			<img id="status-splash" class="show-image--true fullsize--false use-filter--true" src="index.icon.png" alt="">
 			<progress id="status-progress"></progress>
 			<div id="status-notice"></div>
 		</div>
@@ -129,7 +129,7 @@ const velarioReady = (async () => {
   });
   if (!response.ok) return true;
   const latest = (await response.text()).trim();
-  if (/^[a-f0-9]{16}$/.test(latest) && latest !== 'bd654a010c007f65') {
+  if (/^[a-f0-9]{16}$/.test(latest) && latest !== 'ca42c8e9ba871007') {
    url.searchParams.set('_velario', latest);
    location.replace(url);
    return false;
@@ -184,6 +184,50 @@ if (window.velarioMobile) {
  canvas.width=wide>900?1152:960;
  canvas.height=Math.round(canvas.width*809/1440);
  canvas.style.position='fixed';
+ // Só o Pomar pode reduzir a resolução interna. Preserve o retângulo
+ // de toque, as proporções, o menu e as demais cenas em qualquer caso.
+ const normalWidth=canvas.width;
+ const orchardWidth=wide>900?960:800;
+ let orchard=false, checkFrame=0, lowPower=false;
+ function setWidth(w) {
+  if(canvas.width===w)return;
+  canvas.width=w;
+  canvas.height=Math.round(w*809/1440);
+ }
+ Object.defineProperty(window,'velarioEmPomar',{
+  get(){return orchard;},
+  set(on){
+   orchard=!!on;
+   cancelAnimationFrame(checkFrame);
+   setWidth(orchard && lowPower ? orchardWidth : normalWidth);
+   if(!orchard || lowPower)return;
+   // Ignore o primeiro desenho e pausas. Um engasgo isolado não troca
+   // o tamanho do canvas, nem há alternância em torno do limite.
+   let last=0, ms=0, late=0, warmup=550;
+   function sample(now){
+    const dt=now-last;
+    last=now;
+    if(!window.velarioPaused && !document.hidden && dt>0 && dt<180){
+     if(warmup>0)warmup-=dt;
+     else {
+      ms+=dt;
+      if(dt>23)late+=dt;
+      if(ms>1700){
+       if(late>.23*ms){
+        lowPower=true;
+        setWidth(orchardWidth);
+        return;
+       }
+       ms=0;
+       late=0;
+      }
+     }
+    }
+    if(orchard)checkFrame=requestAnimationFrame(sample);
+   }
+   checkFrame=requestAnimationFrame(sample);
+  }
+ });
  // Touches starting in the letterbox margins otherwise never reach Godot.
  const outside=new Set();
  function marginTouch(e){
@@ -241,19 +285,171 @@ if (window.velarioMobile) {
  layout();
 }
 </script>
-<script src="index.js?v=33c94cb3175f"></script>
+<script src="index.js?v=22b72de8a276"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":33011384,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":33022356,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
+// Inlined by preparar_web.py. Fingerprinted URLs can reuse the browser's HTTP
+// cache across deployments without keeping a second CacheStorage copy.
+const arquivos = {"inicio": {"url": "inicio.pck?v=5ecf1bd97e34", "size": 20096528}, "cenas": {"url": "cenas.pck?v=770c7d3b9144", "size": 12925944}, "completo": {"url": "index.pck?v=ab69193f9052", "size": 33022356}, "wasm": {"url": "index.wasm?v=fc74679e3b97", "size": 39514754}};
+if (window.velarioMobile) GODOT_CONFIG.canvasResizePolicy = 0;
+const engine = typeof Engine === 'function' ? new Engine(GODOT_CONFIG) : null;
+const painel = document.getElementById('status');
+const barra = document.getElementById('status-progress');
+const aviso = document.getElementById('status-notice');
+const jogo = document.getElementById('canvas');
+let motor = 0, pacote = 0, tamanho = arquivos.inicio.size;
 
-if(window.velarioMobile) GODOT_CONFIG.canvasResizePolicy=0;
-const engine = new Engine(GODOT_CONFIG);
-const preload=engine.preloadFile.bind(engine);
-engine.preloadFile=(file,path)=>preload(file==='index.pck'?file+'?v=f102f2321a64':file,path);
+function progresso() {
+ barra.max = arquivos.wasm.size + tamanho;
+ barra.value = motor + pacote;
+}
+
+let falhaInicial = false;
+function falhaMotor(erro) {
+ if (falhaInicial) return;
+ falhaInicial = true;
+ console.error(erro);
+ repetir(() => location.reload());
+}
+
+function repetir(acao) {
+ aviso.textContent = 'A conexão falhou. ';
+ const botao = document.createElement('button');
+ botao.textContent = 'Tentar novamente';
+ botao.onclick = () => {
+  aviso.style.display = 'none';
+  acao();
+ };
+ aviso.appendChild(botao);
+ aviso.style.display = 'block';
+}
+
+// A timeout measures inactivity, not total transfer time on a slow phone.
+async function receber(item, atualizar, recarregar=false) {
+ const controle = new AbortController();
+ let timer;
+ function atividade() {
+  clearTimeout(timer);
+  timer = setTimeout(() => controle.abort(), 20000);
+ }
+ atividade();
+ try {
+  const resposta = await fetch(item.url, {
+   signal: controle.signal, cache: recarregar ? 'reload' : 'force-cache'
+  });
+  if (!resposta.ok) throw new Error(item.url);
+  const leitor = resposta.body.getReader();
+  let bytes = 0;
+  return new Response(new ReadableStream({
+   async pull(fila) {
+    try {
+     const {done, value} = await leitor.read();
+     if (done) {
+      clearTimeout(timer);
+      if (bytes !== item.size) throw new Error(item.url);
+      fila.close();
+      return;
+     }
+     atividade();
+     bytes += value.byteLength;
+     atualizar(bytes);
+     fila.enqueue(value);
+    } catch (erro) {
+     clearTimeout(timer);
+     fila.error(erro);
+    }
+   }
+  }), {headers: resposta.headers});
+ } catch (erro) {
+  clearTimeout(timer);
+  throw erro;
+ }
+}
+
+// Start downloading the engine in parallel with the version check. Only
+// fetch game data once the shell is confirmed current.
+function velarioFetch(file) {
+ if (file !== 'index.wasm') return fetch(file);
+ return receber(arquivos.wasm, n => { motor = n; progresso(); });
+}
+
+async function lerPacote(item, atualizar, recarregar) {
+ const resposta = await receber(item, atualizar, recarregar);
+ const dados = await resposta.arrayBuffer();
+ // Pages may serve the new contents at a previous revision's URL during a
+ // deploy. Never mount a pack from another release on top of this one.
+ if (window.crypto?.subtle) {
+  const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', dados));
+  const hash = Array.from(bytes.slice(0,6), x=>x.toString(16).padStart(2,'0')).join('');
+  if (!item.url.endsWith(hash)) throw new Error(item.url);
+ }
+ return dados;
+}
+
+const preload = engine?.preloadFile.bind(engine);
+if (engine) engine.preloadFile = async (file, path) => {
+ if (file !== 'index.pck') return preload(file, path);
+ const andamento = n => { pacote = n; progresso(); };
+ try {
+  const inicio = await lerPacote(arquivos.inicio, andamento);
+  return preload(inicio, path);
+ } catch {
+  window.velarioCenas = null;
+  tamanho = arquivos.completo.size;
+  return preload(await lerPacote(arquivos.completo, andamento), path);
+ }
+};
+
+// The second PCK contains media only. Godot mounts it on the first transition
+// that needs it. Reuse the detached loading panel only if the player gets there
+// before the download finishes.
+window.velarioCenas = {
+ arquivo: '', ativa: false, erro: false,
+ async baixar(completo=false) {
+  this.erro = false;
+  this.arquivo = '';
+  const item = completo ? arquivos.completo : arquivos.cenas;
+  barra.max = item.size;
+  barra.value = 0;
+  try {
+   const dados = await lerPacote(item, n => { barra.value = n; }, completo);
+   engine.copyToFS('/cenas.pck', dados);
+   this.arquivo = '/cenas.pck';
+  } catch {
+   this.erro = true;
+   if (this.ativa) this.falhou();
+  }
+ },
+ mostrar() {
+  this.ativa = true;
+  if (this.arquivo) return;
+  jogo.inert = true;
+  document.body.appendChild(painel);
+  if (this.erro) this.falhou();
+ },
+ falhou() {
+  this.arquivo = '';
+  if (!painel.isConnected) document.body.appendChild(painel);
+  repetir(() => this.baixar(true));
+ },
+ finalizar() {
+  painel.remove();
+  window.velarioCenas = null;
+  if (!window.velarioPaused) {
+   jogo.inert = false;
+   jogo.focus({preventScroll:true});
+  }
+ }
+};
 
 
 (async function () {
-	if (!(await velarioReady)) return;
+    if (!engine) {
+        painel.style.visibility = 'visible';
+        falhaMotor('index.js');
+        return;
+    }
 	const statusOverlay = document.getElementById('status');
 	const statusProgress = document.getElementById('status-progress');
 	const statusNotice = document.getElementById('status-notice');
@@ -337,19 +533,12 @@ engine.preloadFile=(file,path)=>preload(file==='index.pck'?file+'?v=f102f2321a64
 		}
 	} else {
 		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
-		}).then(() => {
+		Engine.load('index', arquivos.wasm.size).catch(falhaMotor);
+        if (!(await velarioReady) || falhaInicial) return;
+        engine.startGame({}).then(() => {
 			setStatusMode('hidden');
-		}, displayFailureNotice);
+            if (window.velarioCenas) window.velarioCenas.baixar();
+		}, falhaMotor);
 	}
 }());
 		</script>
