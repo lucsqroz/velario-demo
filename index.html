@@ -129,7 +129,7 @@ const velarioReady = (async () => {
   });
   if (!response.ok) return true;
   const latest = (await response.text()).trim();
-  if (/^[a-f0-9]{16}$/.test(latest) && latest !== 'ca42c8e9ba871007') {
+  if (/^[a-f0-9]{16}$/.test(latest) && latest !== '3d0caa8c16454e9d') {
    url.searchParams.set('_velario', latest);
    location.replace(url);
    return false;
@@ -287,11 +287,11 @@ if (window.velarioMobile) {
 </script>
 <script src="index.js?v=22b72de8a276"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":33022356,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":33828852,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 // Inlined by preparar_web.py. Fingerprinted URLs can reuse the browser's HTTP
 // cache across deployments without keeping a second CacheStorage copy.
-const arquivos = {"inicio": {"url": "inicio.pck?v=5ecf1bd97e34", "size": 20096528}, "cenas": {"url": "cenas.pck?v=770c7d3b9144", "size": 12925944}, "completo": {"url": "index.pck?v=ab69193f9052", "size": 33022356}, "wasm": {"url": "index.wasm?v=fc74679e3b97", "size": 39514754}};
+const arquivos = {"inicio": {"url": "inicio.pck?v=ea1b9a52cba7", "size": 20903024}, "cenas": {"url": "cenas.pck?v=770c7d3b9144", "size": 12925944}, "completo": {"url": "index.pck?v=9bdfb3c94a32", "size": 33828852}, "wasm": {"url": "index.wasm?v=fc74679e3b97", "size": 39514754}};
 if (window.velarioMobile) GODOT_CONFIG.canvasResizePolicy = 0;
 const engine = typeof Engine === 'function' ? new Engine(GODOT_CONFIG) : null;
 const painel = document.getElementById('status');
